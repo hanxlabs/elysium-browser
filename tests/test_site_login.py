@@ -494,7 +494,6 @@ def test_browser_gateway_rejects_depiler_only_sites():
         "zmpt",
         "qingwa",
         "ubits",
-        "piggo",
         "52movie",
         "luckpt",
         "hitpt",

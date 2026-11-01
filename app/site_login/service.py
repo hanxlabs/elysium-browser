@@ -9,6 +9,7 @@ from app.site_login.agsvpt import AgsvptLoginAdapter
 from app.site_login.btschool import BtschoolLoginAdapter
 from app.site_login.chdbits import ChdbitsLoginAdapter
 from app.site_login.colapt import ColaptLoginAdapter
+from app.site_login.piggo import PiggoLoginAdapter
 from app.site_login.crabpt import CrabptLoginAdapter
 from app.site_login.cspt import CsptLoginAdapter
 from app.site_login.cyanbug import CyanbugLoginAdapter
@@ -70,6 +71,7 @@ class SiteLoginService:
         self._adapters = [
             ZhuqueLoginAdapter(settings, url_guard),
             ColaptLoginAdapter(settings, url_guard),
+            PiggoLoginAdapter(settings, url_guard),
             SunnyPtLoginAdapter(settings, url_guard),
             AgsvptLoginAdapter(settings, url_guard, captcha_recognizer),
             BtschoolLoginAdapter(settings, url_guard, captcha_recognizer),
