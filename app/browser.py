@@ -22,6 +22,7 @@ from app.models import (
     FetchResourceResponse,
 )
 from app.security import OutboundUrlGuard
+from app.site_policy import ensure_browser_site_supported
 
 logger = logging.getLogger("elysium.browser_gateway.fetcher")
 
@@ -48,6 +49,7 @@ class CloakBrowserFetcher:
     def fetch(self, request: FetchPageRequest) -> FetchPageResponse:
         """打开受允许页面并返回受大小限制的渲染结果。"""
         started_at = time.monotonic()
+        ensure_browser_site_supported(request.site_key, str(request.url))
         self._url_guard.ensure_allowed(str(request.url))
         timeout_seconds = min(
             request.timeout_seconds or self._settings.default_timeout_seconds,
@@ -70,6 +72,7 @@ class CloakBrowserFetcher:
     def fetch_resource(self, request: FetchResourceRequest) -> FetchResourceResponse:
         """在 Browser 上下文中请求站点页面或 API，并回传更新后的同站 Cookie。"""
         started_at = time.monotonic()
+        ensure_browser_site_supported(request.site_key, str(request.url))
         self._url_guard.ensure_allowed(str(request.url))
         timeout_seconds = min(
             request.timeout_seconds or self._settings.default_timeout_seconds,
@@ -90,6 +93,7 @@ class CloakBrowserFetcher:
 
     def _fetch_with_browser(self, request: FetchPageRequest, timeout_seconds: int) -> _FetchResult:
         """在独立上下文中启动浏览器、导航页面并提取同站 Cookie。"""
+        ensure_browser_site_supported(request.site_key, str(request.url))
         context = launch_isolated_context(self._settings)
         try:
             install_outbound_request_guard(context, self._url_guard)
@@ -125,6 +129,7 @@ class CloakBrowserFetcher:
         timeout_seconds: int,
     ) -> _FetchResult:
         """页面请求使用 Chromium 渲染，API 请求使用关联请求上下文共享 Cookie。"""
+        ensure_browser_site_supported(request.site_key, str(request.url))
         context = launch_isolated_context(self._settings)
         try:
             install_outbound_request_guard(context, self._url_guard)

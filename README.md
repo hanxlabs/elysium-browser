@@ -6,7 +6,7 @@ Elysium 的受限内部浏览器服务。它使用固定版本的 CloakBrowser P
 
 - `POST /internal/v1/pages/fetch`：抓取任意公网 HTTP(S) 站点的已渲染 HTML；可携带现有 Cookie，并回传同站 Cookie。
 - `POST /internal/v1/resources/fetch`：仅供站点数据刷新使用；支持 Chromium 渲染页面 GET，以及共享 Browser Cookie 上下文的 API GET/POST。字段解析继续由 Elysium 服务端统一完成。
-- `POST /internal/v1/sites/login`：按 `app/site_login/service.py` 中注册的站点适配器执行一次登录。`audiences`、`pter`、`zmpt`、`qingwa`、`ubits`、`52movie`、`luckpt`、`hitpt` 仅由 Execute 插件处理，不在 Browser 网关注册；`zhuque`、`dstudio`、`agsvpt`、`piggo` 已支持 Browser 网关登录。
+- `POST /internal/v1/sites/login`：按 `app/site_login/service.py` 中注册的站点适配器执行一次登录。`audiences`、`pter`、`zmpt`、`qingwa`、`ubits`、`52movie`、`luckpt`、`hitpt`、`piggo` 仅由 Execute 插件处理，不在 Browser 网关注册；`zhuque`、`dstudio`、`agsvpt` 已支持 Browser 网关登录。
 - 每个请求使用独立浏览器上下文，不保存账号 Profile。站点登录细节必须放在独立适配器中，不能扩展为任意表单或请求代理。
 - 页面抓取只支持导航 `GET`；站点数据资源接口仅支持 `GET`/`POST`，不支持表单自动化、文件下载和其他 HTTP 方法。
 - URL、页面所有子资源及重定向均受公网地址校验限制；本机、私网和保留地址会被拒绝。
@@ -114,6 +114,4 @@ pytest -q
 
 ### 猪猪
 
-`piggo` 支持新版 `https://piggo.me/` 的同源 JSON API 自动登录。先读取 `/v1/web/auth/guest-config`，启用 SRP 时执行 challenge、PBKDF2/SRP 证明交换和服务器 M2 校验；仅站点明确关闭 SRP 时提交一次密码。登录后取得动态签名并以 HMAC 请求 `/v1/web/me`，核对 UID、用户名和账号状态，返回 Bearer Token 与请求 Header，Cookie 可以为空。验证码、二次验证要求和凭据错误会明确返回失败，不重复提交。每次登录使用独立浏览器上下文，结束后关闭；后续刷新、搜索和签到由 Server/Execute 的专用 API 适配处理。
-
-登录验证过程若收到明确的 `idle_locked` 响应，会使用本次账号密码执行 `/me/lab-unlock/srp/challenge` 和 `/me/lab-unlock/srp`，核对挑战账号并验证服务器 M2 后，重试被拒绝的请求一次。解锁接口按原站协议只使用 Bearer 和基础 Header，不依赖签名密钥；普通 401/403、网络超时和不确定的写入结果不会触发解锁重放。
+`piggo` 仅支持 Execute 打开 `https://piggo.me/` 原站页面完成登录、资料刷新、种子检索和签到。Browser 网关会在 DNS 解析和创建浏览器会话前拒绝该站点的登录、页面抓取和资源请求；同时检查站点标识和域名，避免旧任务或错误标识恢复私有接口直连。页面重定向或子资源转向该站点也会被阻止。网关不再调用该站点的登录、签名、解锁接口或导出 Bearer Token。

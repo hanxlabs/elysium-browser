@@ -1,6 +1,7 @@
 """浏览器结果处理测试。"""
 
 import pytest
+from unittest.mock import Mock
 
 from app.browser import CloakBrowserFetcher
 from app.config import Settings
@@ -10,6 +11,7 @@ from app.browser_shared import (
     cookie_header_for_host,
     filter_same_site_cookies,
     is_challenge_page,
+    install_outbound_request_guard,
     truncate_html_bytes,
 )
 
@@ -185,3 +187,73 @@ def test_resource_fetch_rejects_rendered_post(monkeypatch):
 
     with pytest.raises(ValueError, match="只支持 GET"):
         fetcher._fetch_resource_with_browser(request, 10)
+
+
+@pytest.mark.parametrize("site_key,url", [
+    ("PiGgO", "https://example.org/calendar"),
+    ("other", "https://piggo.me/v1/web/me"),
+    ("other", "https://PIGGO.ME./calendar"),
+    ("other", "https://api.piggo.me/v1/web/me"),
+])
+@pytest.mark.parametrize("entrypoint", ["fetch", "_fetch_with_browser", "fetch_resource", "_fetch_resource_with_browser"])
+def test_piggo_fetch_rejected_before_dns_or_browser(monkeypatch, site_key, url, entrypoint):
+    launch = Mock()
+    monkeypatch.setattr("app.browser.launch_isolated_context", launch)
+    fetcher = CloakBrowserFetcher(Settings())
+    fetcher._url_guard = Mock()
+    resource = "resource" in entrypoint
+    model = FetchResourceRequest if resource else FetchPageRequest
+    request = model(request_id="piggo-rejected", site_key=site_key, account_id=1, url=url)
+
+    with pytest.raises(ValueError, match="仅支持 Execute 打开原站页面"):
+        if entrypoint.startswith("_"):
+            getattr(fetcher, entrypoint)(request, 10)
+        else:
+            getattr(fetcher, entrypoint)(request)
+
+    fetcher._url_guard.ensure_allowed.assert_not_called()
+    launch.assert_not_called()
+
+
+def test_piggo_rendered_resource_cannot_fall_back_to_gateway_page_navigation(monkeypatch):
+    launch = Mock()
+    monkeypatch.setattr("app.browser.launch_isolated_context", launch)
+    fetcher = CloakBrowserFetcher(Settings())
+    fetcher._url_guard = Mock()
+    request = FetchResourceRequest(
+        request_id="piggo-render-rejected", site_key="other", account_id=1,
+        url="https://piggo.me/calendar", render_page=True,
+    )
+
+    with pytest.raises(ValueError, match="仅支持 Execute 打开原站页面"):
+        fetcher.fetch_resource(request)
+
+    fetcher._url_guard.ensure_allowed.assert_not_called()
+    launch.assert_not_called()
+
+
+@pytest.mark.parametrize("url,blocked", [
+    ("https://piggo.me/calendar", True),
+    ("https://PIGGO.ME./v1/web/me", True),
+    ("https://api.piggo.me/v1/web/me", True),
+    ("https://example.org/?next=piggo.me", False),
+    ("https://piggo.me.evil.example/", False),
+    ("https://notpiggo.me/", False),
+])
+def test_page_redirects_and_subresources_obey_piggo_host_boundary(url, blocked):
+    context = Mock()
+    url_guard = Mock()
+    install_outbound_request_guard(context, url_guard)
+    route = Mock()
+    route.request.url = url
+
+    context.route.call_args.args[1](route)
+
+    if blocked:
+        route.abort.assert_called_once()
+        route.continue_.assert_not_called()
+        url_guard.ensure_allowed.assert_not_called()
+    else:
+        route.continue_.assert_called_once()
+        route.abort.assert_not_called()
+        url_guard.ensure_allowed.assert_called_once_with(url)

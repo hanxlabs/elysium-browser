@@ -13,16 +13,18 @@ from urllib.parse import urlparse
 
 from app.models import BrowserCookie
 from app.security import OutboundUrlGuard
+from app.site_policy import ensure_browser_site_supported
 
 logger = logging.getLogger("elysium.browser_gateway.shared")
 
 
 def install_outbound_request_guard(context: object, url_guard: OutboundUrlGuard) -> None:
-    """拦截页面及其子资源，阻止它们访问内网或非 HTTP(S) 地址。"""
+    """拦截页面及其子资源，限制公网地址并拒绝仅支持 Execute 的站点。"""
 
     def guard_route(route: object) -> None:
         request_url = str(route.request.url)
         try:
+            ensure_browser_site_supported("", request_url)
             url_guard.ensure_allowed(request_url)
         except ValueError:
             route.abort()

@@ -4,12 +4,12 @@ from app.config import Settings
 from app.captcha.ocr import LocalCaptchaOcr
 from app.models import SiteLoginRequest, SiteLoginResponse
 from app.security import OutboundUrlGuard
+from app.site_policy import ensure_browser_site_supported
 from app.site_login.base import SiteLoginAdapter
 from app.site_login.agsvpt import AgsvptLoginAdapter
 from app.site_login.btschool import BtschoolLoginAdapter
 from app.site_login.chdbits import ChdbitsLoginAdapter
 from app.site_login.colapt import ColaptLoginAdapter
-from app.site_login.piggo import PiggoLoginAdapter
 from app.site_login.crabpt import CrabptLoginAdapter
 from app.site_login.cspt import CsptLoginAdapter
 from app.site_login.cyanbug import CyanbugLoginAdapter
@@ -71,7 +71,6 @@ class SiteLoginService:
         self._adapters = [
             ZhuqueLoginAdapter(settings, url_guard),
             ColaptLoginAdapter(settings, url_guard),
-            PiggoLoginAdapter(settings, url_guard),
             SunnyPtLoginAdapter(settings, url_guard),
             AgsvptLoginAdapter(settings, url_guard, captcha_recognizer),
             BtschoolLoginAdapter(settings, url_guard, captcha_recognizer),
@@ -115,6 +114,7 @@ class SiteLoginService:
 
     def login(self, request: SiteLoginRequest) -> SiteLoginResponse:
         """选择匹配的站点适配器并执行一次登录。"""
+        ensure_browser_site_supported(request.site_key, str(request.site_url))
         adapter = next(
             (candidate for candidate in self._adapters if candidate.supports(request.site_key)),
             None,
