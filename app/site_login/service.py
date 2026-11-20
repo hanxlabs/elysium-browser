@@ -32,6 +32,7 @@ from app.site_login.monikadesign import MonikadesignLoginAdapter
 from app.site_login.muxuege import MuxuegeLoginAdapter
 from app.site_login.nicept import NiceptLoginAdapter
 from app.site_login.novahd import NovahdLoginAdapter
+from app.site_login.ourbits import OurbitsLoginAdapter
 from app.site_login.ptcafe import PtCafeLoginAdapter
 from app.site_login.ptsbao import PtsbaoLoginAdapter
 from app.site_login.ptskit import PtskitLoginAdapter
@@ -98,6 +99,7 @@ class SiteLoginService:
             MuxuegeLoginAdapter(settings, url_guard, captcha_recognizer),
             NiceptLoginAdapter(settings, url_guard, captcha_recognizer),
             NovahdLoginAdapter(settings, url_guard, captcha_recognizer),
+            OurbitsLoginAdapter(settings, url_guard, captcha_recognizer),
             PtsbaoLoginAdapter(settings, url_guard, captcha_recognizer),
             PtskitLoginAdapter(settings, url_guard, captcha_recognizer),
             PttimeLoginAdapter(settings, url_guard, captcha_recognizer),

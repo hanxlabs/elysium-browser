@@ -1,6 +1,7 @@
 """站点登录适配器测试。"""
 
 import json
+from unittest.mock import Mock
 
 import pytest
 
@@ -10,6 +11,8 @@ from app.site_login.btschool import BtschoolLoginAdapter
 from app.site_login.chdbits import DEFINITION as CHDBITS_DEFINITION
 from app.site_login.chdbits import ChdbitsLoginAdapter
 from app.site_login.crabpt import CrabptLoginAdapter
+from app.site_login.ourbits import DEFINITION as OURBITS_DEFINITION
+from app.site_login.ourbits import OurbitsLoginAdapter
 from app.site_login.ptcafe import PtCafeLoginAdapter
 from app.site_login.pter import PterLoginAdapter
 from app.site_login.pttime import DEFINITION as PTTIME_DEFINITION
@@ -383,6 +386,100 @@ def test_hdarea_adapter_uses_the_password_form_without_captcha_or_otp():
     assert HDAREA_DEFINITION.two_factor_field is None
     assert HDAREA_DEFINITION.form_selector == 'form[action$="takelogin.php"][method="post"]'
     assert HDAREA_DEFINITION.submit_selector == 'input[type="submit"][value="登录"]'
+
+
+def test_ourbits_adapter_registers_managed_challenge_and_limits_credential_hosts():
+    service = SiteLoginService(Settings())
+    assert any(adapter.supports("ourbits") for adapter in service._adapters)
+    assert OURBITS_DEFINITION.cloudflare_managed is True
+
+    for host in ("ourbits.club", "www.ourbits.club", "pt.ourhelp.club"):
+        assert OurbitsLoginAdapter._build_origin(
+            f"https://{host}/login.php", OURBITS_DEFINITION,
+        ) == f"https://{host}"
+    for url in (
+        "https://ourbits.club.example/",
+        "https://www.ourhelp.club/",
+        "https://ourbits.club:8443/",
+        "http://ourbits.club/",
+    ):
+        with pytest.raises(ValueError, match="站点地址无效"):
+            OurbitsLoginAdapter._build_origin(url, OURBITS_DEFINITION)
+
+
+@pytest.mark.parametrize("secret", ("JBSWY3DPEHPK3PXP", ""))
+def test_ourbits_fills_optional_otp_in_native_login_form(monkeypatch, secret):
+    context = Mock()
+    page = context.new_page.return_value
+    page.url = "https://www.ourbits.club/login.php"
+    page.content.return_value = """
+    <form method="post" action="takelogin.php">
+      <input type="text" name="username">
+      <input type="password" name="password">
+      <input type="text" name="2fa_code" placeholder="如有设置则必填">
+      <input type="submit" value="登录" class="btn">
+    </form>
+    """
+    page.evaluate.side_effect = ("fixture-agent", "zh-CN")
+    context.cookies.return_value = [
+        {"name": "session", "value": "fixture-session", "domain": "www.ourbits.club"}
+    ]
+    form = Mock()
+    form.count.return_value = 1
+    form.first = form
+    form.get_attribute.return_value = "takelogin.php"
+    page.locator.side_effect = {OURBITS_DEFINITION.form_selector: form}.__getitem__
+    inputs = {
+        'input[name="username"]': Mock(),
+        'input[type="password"]': Mock(),
+        'input[name="2fa_code"]': Mock(),
+        'input[type="submit"]': Mock(),
+    }
+    form.locator.side_effect = inputs.__getitem__
+    submit = inputs['input[type="submit"]'].first
+
+    def finish_login():
+        page.url = "https://www.ourbits.club/index.php"
+        page.content.return_value = '<a href="logout.php">退出</a>'
+
+    submit.click.side_effect = finish_login
+    generate_code = Mock(return_value="123456")
+    monkeypatch.setattr("app.site_login.shared.generate_totp", generate_code)
+    adapter = OurbitsLoginAdapter(
+        Settings(), _AllowAllGuard(), context_factory=lambda **_: context,
+    )
+    result = adapter.login(SiteLoginRequest(
+        request_id="ourbits-otp-test",
+        site_key="ourbits",
+        account_id=1,
+        site_url="https://www.ourbits.club/",
+        credentials={
+            "username": "tester",
+            "password": "fixture-password",
+            "twoFactorSecret": secret,
+        },
+    ))
+
+    assert result.success
+    assert result.credential.cookie == "session=fixture-session"
+    inputs['input[name="username"]'].fill.assert_called_once_with("tester")
+    inputs['input[type="password"]'].fill.assert_called_once_with("fixture-password")
+    if secret:
+        generate_code.assert_called_once_with(secret, minimum_validity_seconds=5)
+        inputs['input[name="2fa_code"]'].fill.assert_called_once_with("123456")
+    else:
+        generate_code.assert_not_called()
+        inputs['input[name="2fa_code"]'].fill.assert_not_called()
+    submit.click.assert_called_once()
+    context.close.assert_called_once()
+
+
+@pytest.mark.parametrize("field", (
+    '<input name="2fa_code" value="123456">',
+    '<input value="123456" name="2fa_code">',
+))
+def test_ourbits_otp_is_redacted_from_login_diagnostics(field):
+    assert "123456" not in OurbitsLoginAdapter._redact(field, [])
 
 
 def test_chdbits_adapter_is_registered_with_expected_login_protocol():

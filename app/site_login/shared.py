@@ -50,11 +50,11 @@ _CF_MARKERS = (
     "cloudflare ray id",
 )
 _SENSITIVE_INPUT = re.compile(
-    r"""(<input\b[^>]*\bname=["'](?:password|imagestring|two_step_code|scode|2fa|verify_code|response|_token|cf-turnstile-response)["'][^>]*\bvalue=["'])[^"']*""",
+    r"""(<input\b[^>]*\bname=["'](?:password|imagestring|two_step_code|scode|2fa|2fa_code|verify_code|response|_token|cf-turnstile-response)["'][^>]*\bvalue=["'])[^"']*""",
     re.I,
 )
 _SENSITIVE_INPUT_REVERSED = re.compile(
-    r"""(<input\b[^>]*\bvalue=["'])[^"']*(["'][^>]*\bname=["'](?:password|imagestring|two_step_code|scode|2fa|verify_code|response|_token|cf-turnstile-response)["'])""",
+    r"""(<input\b[^>]*\bvalue=["'])[^"']*(["'][^>]*\bname=["'](?:password|imagestring|two_step_code|scode|2fa|2fa_code|verify_code|response|_token|cf-turnstile-response)["'])""",
     re.I,
 )
 _SENSITIVE_TEXTAREA = re.compile(
