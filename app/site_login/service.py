@@ -48,6 +48,7 @@ from app.site_login.tangpt import TangptLoginAdapter
 from app.site_login.vclib import VclibLoginAdapter
 from app.site_login.xdy import XdyLoginAdapter
 from app.site_login.zhuque import ZhuqueLoginAdapter
+from app.site_login.yinghuapt import YinghuaPtLoginAdapter
 
 
 class SiteLoginService:
@@ -112,6 +113,7 @@ class SiteLoginService:
             TangptLoginAdapter(settings, url_guard, captcha_recognizer),
             VclibLoginAdapter(settings, url_guard, captcha_recognizer),
             XdyLoginAdapter(settings, url_guard, captcha_recognizer),
+            YinghuaPtLoginAdapter(settings, url_guard, captcha_recognizer),
         ]
 
     def login(self, request: SiteLoginRequest) -> SiteLoginResponse:
