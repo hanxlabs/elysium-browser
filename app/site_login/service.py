@@ -21,6 +21,7 @@ from app.site_login.hdfans import HdfansLoginAdapter
 from app.site_login.hdhome import HdhomeLoginAdapter
 from app.site_login.hdtime import HdtimeLoginAdapter
 from app.site_login.hdarea import HdareaLoginAdapter
+from app.site_login.hdvideo import HdvideoLoginAdapter
 from app.site_login.tjupt import TjuptLoginAdapter
 from app.site_login.tlfbits import TlfbitsLoginAdapter
 from app.site_login.kelu import KeluLoginAdapter
@@ -89,6 +90,7 @@ class SiteLoginService:
             HdhomeLoginAdapter(settings, url_guard, captcha_recognizer),
             HdtimeLoginAdapter(settings, url_guard, captcha_recognizer),
             HdareaLoginAdapter(settings, url_guard, captcha_recognizer),
+            HdvideoLoginAdapter(settings, url_guard, captcha_recognizer),
             TjuptLoginAdapter(settings, url_guard, captcha_recognizer),
             TlfbitsLoginAdapter(settings, url_guard, captcha_recognizer),
             KeluLoginAdapter(settings, url_guard, captcha_recognizer),

@@ -112,6 +112,10 @@ pytest -q
 
 `yinghuapt` 使用 `https://pt.yinghuapt.top/` 的原生 `#login-form` 登录，在本地识别图片验证码，按需填写 `twoFactorSecret` 对应的 `two_step_code`，点击 `#submit-btn` 交由站点生成 challenge 响应。保留验证码哈希和隐藏字段，不点击通行密钥按钮。仅接受该域名的 HTTPS 地址，与其他樱花站点配置分别注册。资料、检索、短讯、魔力商店、辅种和图片验证码签到由 Server/Execute 的 NexusPHP 适配处理。
 
+### HDVideo
+
+`hdvideo` 使用 `https://hdvideo.top/` 的原生 `#login-form` 登录，兼容站点已登记的旧域名 `hdvideo.one`。网关在本地识别图片验证码，按需填写 `twoFactorSecret` 对应的 `two_step_code`，点击 `#submit-btn` 让站点脚本完成表单提交及可选 challenge 响应，保留 `imagehash` 和其他隐藏字段。登录后核对首页会话并返回同站 Cookie；用户名密码错误不会重试，图片验证码错误最多重试一次。资料、检索、短讯、商店、辅种与签到由 Server/Execute 的 HDVideo 适配处理。
+
 ### 可乐
 
 `colapt` 使用 ReelCore 的同源 JSON API：`POST /api/v1/sessions` 登录，按需使用 `twoFactorSecret` 生成 TOTP 后提交 `/api/v1/sessions/verify`，再读取 `/api/v1/me` 确认会话并返回 Cookie、`X-CSRF-Token` 和后续请求 Header。支持 `www.colapt.com`、`colapt.com`。账号密码和验证码均只提交一次；人机验证、两步验证设置、账号恢复或改密要求会明确提示在站点完成操作。每日登录奖励、每周签到及站点消息由服务端和 Execute 专用 API 适配处理；不支持辅种。
