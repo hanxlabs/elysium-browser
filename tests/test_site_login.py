@@ -27,6 +27,7 @@ from app.site_login.hdarea import DEFINITION as HDAREA_DEFINITION
 from app.site_login.tjupt import DEFINITION as TJUPT_DEFINITION
 from app.site_login.tlfbits import DEFINITION as TLFBITS_DEFINITION
 from app.site_login.kelu import DEFINITION as KELU_DEFINITION
+from app.site_login.kelu import KeluLoginAdapter
 from app.site_login.longpt import DEFINITION as LONGPT_DEFINITION
 from app.site_login.hhanclub import HhanclubLoginAdapter
 from app.site_login.service import SiteLoginService
@@ -360,11 +361,43 @@ def test_kelu_adapter_uses_captcha_otp_and_site_owned_button():
     service = SiteLoginService(Settings())
 
     assert any(adapter.supports("kelu") for adapter in service._adapters)
-    assert KELU_DEFINITION.hosts == ("our.kelu.one",)
+    assert KELU_DEFINITION.hosts == ("our.kelu.ovh",)
+    assert KELU_DEFINITION.default_host == "our.kelu.ovh"
     assert KELU_DEFINITION.image_captcha is True
     assert KELU_DEFINITION.two_factor_field == "two_step_code"
     assert KELU_DEFINITION.form_selector == '#login-form[action$="takelogin.php"][method="post"]'
     assert KELU_DEFINITION.submit_selector == "#submit-btn"
+
+
+def test_kelu_login_migrates_legacy_url_and_limits_credential_hosts():
+    for host in ("our.kelu.ovh", "our.kelu.one"):
+        assert KeluLoginAdapter._build_origin(
+            f"https://{host}/login.php", KELU_DEFINITION,
+        ) == "https://our.kelu.ovh"
+
+    for url in (
+        "https://our.kelu.ovh.example/",
+        "https://tracker.kelu.ovh/",
+        "https://our.kelu.one:8443/",
+        "http://our.kelu.ovh/",
+    ):
+        with pytest.raises(ValueError, match="站点地址无效"):
+            KeluLoginAdapter._build_origin(url, KELU_DEFINITION)
+
+    KeluLoginAdapter._ensure_allowed_page_url(
+        "https://our.kelu.ovh/login.php", KELU_DEFINITION,
+    )
+    with pytest.raises(ValueError, match="登录导航离开允许域名"):
+        KeluLoginAdapter._ensure_allowed_page_url(
+            "https://our.kelu.one/login.php", KELU_DEFINITION,
+        )
+    with pytest.raises(ValueError, match="登录表单提交地址无效"):
+        KeluLoginAdapter._ensure_form_action(
+            "https://our.kelu.one/takelogin.php",
+            "https://our.kelu.ovh/login.php",
+            "https://our.kelu.ovh",
+            KELU_DEFINITION,
+        )
 
 
 def test_hdtime_adapter_uses_supplied_login_form():
