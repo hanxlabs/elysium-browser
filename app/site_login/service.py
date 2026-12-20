@@ -35,6 +35,7 @@ from app.site_login.nicept import NiceptLoginAdapter
 from app.site_login.novahd import NovahdLoginAdapter
 from app.site_login.ourbits import OurbitsLoginAdapter
 from app.site_login.ptcafe import PtCafeLoginAdapter
+from app.site_login.ptgtk import PtgtkLoginAdapter
 from app.site_login.ptsbao import PtsbaoLoginAdapter
 from app.site_login.ptskit import PtskitLoginAdapter
 from app.site_login.pttime import PttimeLoginAdapter
@@ -80,6 +81,7 @@ class SiteLoginService:
             ChdbitsLoginAdapter(settings, url_guard, captcha_recognizer),
             CrabptLoginAdapter(settings, url_guard, captcha_recognizer),
             PtCafeLoginAdapter(settings, url_guard, captcha_recognizer),
+            PtgtkLoginAdapter(settings, url_guard, captcha_recognizer),
             CsptLoginAdapter(settings, url_guard, captcha_recognizer),
             CyanbugLoginAdapter(settings, url_guard, captcha_recognizer),
             DaxiangjiaoLoginAdapter(settings, url_guard, captcha_recognizer),
